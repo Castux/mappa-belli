@@ -19,15 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.13"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Smoke test the generator
-        run: python -m dipmap -q --no-png -o /tmp/smoke
-      - name: Build site (Pyodide bundled, no third-party requests at runtime)
-        run: python tools/build_site.py --vendor-pyodide
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

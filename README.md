@@ -1,10 +1,8 @@
 # Mappa Belli
 
-*A procedural map generator for Diplomacy variants.* ([Live tool](https://snake-eyes.io/mappa-belli/))
+*A procedural map generator for Diplomacy variants, running entirely in your browser.* **[Open the tool](https://snake-eyes.io/mappa-belli/)**
 
-Mappa Belli generates **Diplomacy-style variant maps**. Each seed produces a fictional world — land provinces, sea zones, supply centres, seven powers with starting units — rendered as an illustrated parchment-style map, plus machine-readable variant data (adjacency, coasts, powers).
-
-The default configuration reproduces the standard board's proportions: 75 spaces (19 sea / 42 coastal / 14 inland) and 34 supply centres (22 home, 12 neutral).
+Every seed produces a fictional world — land provinces, sea zones, supply centres and seven powers with starting units — drawn as an illustrated parchment-style map, plus machine-readable variant data (adjacency, army/fleet moves, powers, units). The default configuration reproduces the standard board's proportions: 75 spaces (19 sea / 42 coastal / 14 inland) and 34 supply centres (22 home, 12 neutral).
 
 | Physical | Political |
 |---|---|
@@ -14,119 +12,58 @@ Every seed draws a different kind of world (continents, sprawling lands, archipe
 
 ![variety of generated worlds](docs/variety.jpg)
 
-The Python package is named `dipmap`.
+## Using the tool
 
-## Quick start
+Maps generate in a fraction of a second, so everything updates live.
 
-Requires Python 3.10+.
-
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m dipmap --seed 1830
-```
-
-Output goes to `./output/`:
-
-| File | Contents |
-|------|----------|
-| `<title>-seed-<n>.svg` | The physical map (biomes, rivers, terrain glyphs) |
-| `<title>-seed-<n>-political.svg` | The political map: no biomes, each power's realm in its colour |
-| `<title>-seed-<n>.json` | Provinces, adjacency (army/fleet), split coasts, powers, units, stats, parameters |
-| `*.png` | Raster previews of both maps (optional, see below) |
-
-The PNG needs an SVG rasteriser: `rsvg-convert` (librsvg), ImageMagick (`magick`), or the `cairosvg` Python package. If none is found the preview is skipped with a warning. Use `--no-png` to skip it deliberately.
-
-## Browser tool
-
-The whole generator runs **inside the browser**: the page loads [Pyodide](https://pyodide.org) (CPython + numpy, scipy and shapely compiled to WebAssembly) in a Web Worker and runs the unmodified `dipmap` package there. The result is a plain static site, so any passive web server (GitHub Pages, Netlify, S3, nginx, …) can host it — no backend.
-
-```sh
-.venv/bin/python tools/build_site.py                   # builds ./site (Pyodide loaded from the jsDelivr CDN, ~100 KB)
-.venv/bin/python tools/build_site.py --vendor-pyodide  # builds a fully self-contained ./site (~30 MB, works offline)
-cd site && python3 -m http.server 8000                 # or upload ./site anywhere
-```
-
-Open `http://localhost:8000/`. (Serve over HTTP; `file://` can't start the worker.) The first visit downloads the Python runtime (~30 MB, then cached by the browser); a map takes about 2 s to generate afterwards.
-
-Controls: seed, title, world style, province roundness, land/sea/coastal counts, powers and home centres, neutral centres, rivers, terrain detail and decoration toggles. The `custom` style unlocks every land-shape parameter and starts from the shape of the map on screen. Changes regenerate after a short pause (untick *Auto-update* to generate manually). Physical and political views switch instantly, and SVG, PNG and JSON download for the view on screen. Settings that differ from the defaults are kept in the URL hash, so a link reproduces a map.
-
-Layout: `webapp/` holds the page and worker sources, `dipmap/webapi.py` is the JSON entry point the worker calls (validation and limits live there), and `tools/build_site.py` assembles `site/` (page, worker, `dipmap.zip`, `defaults.json`). Rebuild after changing any of them.
-
-## Command line
-
-```
-python -m dipmap [-s SEED] [--style STYLE] [--title T] [--subtitle T] [-o DIR] [--filename NAME]
-                 [--land N] [--sea N] [--coastal N] [--powers N] [--neutral N]
-                 [--rivers N] [--width W] [--height H] [--spacing S]
-                 [--no-parchment] [--no-grain] [--no-png] [--no-political] [--preview-width PX]
-                 [--no-json] [-q]
-```
-
-Generation is deterministic: the same seed and options always give the same map.
-
-```sh
-# A different world
-python -m dipmap --seed 42 --title "THE NINE SEAS"
-
-# A bigger board with more powers
-python -m dipmap --land 80 --sea 26 --coastal 60 --powers 9 --neutral 18 --spacing 20
-```
+- **Controls:** seed, title, world style, province roundness, land/sea/coastal counts, powers and home centres per power, neutral centres, rivers, terrain detail, decoration toggles. The `custom` world style unlocks every land-shape parameter and starts from the map on screen.
+- **Views:** Physical (biomes, rivers, terrain) and Political (each power's realm in its colour; other provinces get a light tint of the nearest power, a sphere of influence rather than a game rule).
+- **Downloads:** SVG, PNG and JSON (all spaces, adjacency, powers, parameters) for the view on screen.
+- **Save / load settings:** *Save settings* downloads a small JSON file with every parameter (including the seed); *Load settings* (or drag the file onto the page) restores it. A full exported map JSON can be loaded the same way. Settings that differ from the defaults are also kept in the URL hash, so a link reproduces a map.
 
 ### World styles
 
-Each seed draws its own kind of world (`--style random`, the default). Force one with `--style NAME`:
-
 | Style | Result |
 |---|---|
+| `random` | picked from the seed |
 | `continent` | one rounded landmass inside open sea |
-| `sprawl` | land runs to the map edges, cut by bays and inland seas |
-| `archipelago` | scattered islands and landmasses shaped by the coastline noise itself (subtle, organic) |
-| `straits` | soft, patchy channels: gulfs, isthmuses and straits instead of clean cuts (subtle) |
-| `twin` | land split by one or two clean, obvious sea rifts into separate continents |
+| `sprawl` | land runs to the map edges, broken by bays and inland seas |
+| `archipelago` | scattered islands and landmasses shaped by the coastline noise (subtle, organic) |
+| `straits` | soft, patchy channels: gulfs, isthmuses and straits (subtle) |
+| `twin` | land split by one or two clean sea rifts into separate continents |
 | `lakeland` | one landmass pocked with many inland seas |
-| `custom` | use the raw shape fields of `MapConfig` as given (no preset) |
+| `custom` | use the raw shape parameters as given |
 
-A style redraws the shape fields (`shape_inflate`, `falloff_power`, `noise_scale`, `noise_contrast`, `inland_seas`, `rifts`, `rift_breaks`, …) from a style-specific range, so seeds of the same style still differ. If a drawn world can't be partitioned to the requested counts, it is redrawn automatically. The chosen style is stored as `world_style` in the JSON.
-
-Province shape is controlled by `compactness` in `MapConfig` (default `1.0`; `0` disables smoothing and gives the raw, more ragged partition; larger values give rounder provinces). Smoothing never changes the calibrated coastal/inland counts.
-
-Options not exposed on the command line (land shape, noise, inland seas, home-centre distribution, decorations, …) are fields of `MapConfig` in `dipmap/config.py`.
-
-## Python API
-
-```python
-from dipmap.config import MapConfig
-from dipmap.pipeline import generate_variant
-from dipmap.render import render_svg
-
-variant = generate_variant(MapConfig(seed=7, home_scs=(3, 3, 3, 3, 3, 3, 4)))
-open("map.svg", "w").write(render_svg(variant))
-open("political.svg", "w").write(render_svg(variant, style="political"))
-data = variant.to_dict()            # same content as the JSON file
-print(variant.stats["spaces"])
-```
-
-`generate_variant` validates its own output (province counts, symmetric adjacency, connectivity, unique names/codes, supply-centre ownership, coast variants) and raises `ValidationError` if something is inconsistent. Invalid configurations raise `ValueError`.
-
-## Political map
-
-Home supply-centre provinces are filled in strong power colours. Every other land province takes a light tint of the power whose home centre is nearest over land (a sphere of influence, not a rule of the game), and each realm gets a heavy outline. Land unreachable from any home centre stays plain parchment. Biome washes, rivers and terrain glyphs are omitted.
+A style redraws the land-shape parameters from a style-specific range, so seeds of the same style still differ. If a drawn world can't be partitioned to the requested counts it is redrawn automatically.
 
 ## How it works
 
-1. **Mesh** (`poisson.py`, `mesh.py`) — Poisson-disc points, Delaunay triangulation, Voronoi cells with Lloyd relaxation.
-2. **Terrain** (`terrain.py`) — fBm noise with domain warping shapes the land; inland seas are carved out; coast-distance elevation, downslope rivers, moisture and biomes follow. After [Red Blob Games' polygon map generation](https://www.redblobgames.com/maps/mapgen2/) by Amit Patel.
-3. **Provinces** (`provinces.py`) — Partitions land into provinces and water into sea zones, calibrating the coastal/inland split and balancing areas; derives adjacency, army/fleet moves and split coasts.
-4. **Politics and naming** (`politics.py`, `naming.py`) — Places supply centres and powers, assigns capitals and starting units, and invents names and three-letter codes.
-5. **Render** (`render.py`, `svgutil.py`) — SVG output with terrain, borders, rivers, labels, compass, legend and a board-proportions plaque.
+TypeScript, no server: the generator runs in a Web Worker and the result is a static site.
+
+1. **Mesh** (`src/mesh.ts`) — Poisson-disc points, Delaunay/Voronoi cells with Lloyd relaxation (`d3-delaunay`).
+2. **Terrain** (`src/terrain.ts`) — fBm noise with domain warping shapes the land; inland seas and rifts are carved; coast-distance elevation, downslope rivers, moisture and biomes follow. After [Red Blob Games' polygon map generation](https://www.redblobgames.com/maps/mapgen2/) by Amit Patel.
+3. **Provinces** (`src/provinces.ts`) — partitions land and water into provinces and sea zones, calibrates the coastal/inland split, balances areas, rounds shapes (`compactness`), derives adjacency and army/fleet moves.
+4. **Politics and naming** (`src/politics.ts`, `src/naming.ts`) — places supply centres and powers, starting units, invents names and three-letter codes.
+5. **Render** (`src/render.ts`) — SVG with terrain, borders, rivers, labels, compass, legend.
+
+`src/api.ts` holds parameter validation and limits; `src/app/` is the UI.
+
+## Development
+
+```sh
+npm ci
+npm test            # vitest: every stage plus end-to-end generation for all world styles
+npm run typecheck
+npm run build       # -> ./site (static; serve with anything, works under a sub-path)
+npm run dev         # watch + local server on :8000
+```
+
+Pushes to `main` deploy `site/` to GitHub Pages (`.github/workflows/pages.yml`).
+
+The first version of this project was a Python generator run in the browser through Pyodide; it is preserved at the `python-v1` tag. The TypeScript port makes generation about 15x faster (≈0.15 s versus ≈2 s) and the page about 200x smaller (≈140 KB versus ≈30 MB). Seeds do not reproduce maps from the Python version.
 
 ## Notes
 
-- Names, powers and history are invented. The project is not affiliated with Hasbro or Avalon Hill.
+- Names, powers and history are invented. Fictional fan tool; not affiliated with Hasbro or Avalon Hill.
 - Rivers are decorative and do not affect movement.
-- Some seeds with unusual settings may fail calibration (e.g. very high coastal targets for the land size); try another seed or adjust the counts.
-
-## License
-
-MIT — see `LICENSE`. Fictional fan tool; not affiliated with Hasbro or Avalon Hill.
+- MIT licensed, see `LICENSE`.

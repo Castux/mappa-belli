@@ -1,7 +1,4 @@
-.venv/
-__pycache__/
-output/
-out/
-samples/
+node_modules/
 site/
+.scratch/
 .DS_Store
