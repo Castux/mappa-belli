@@ -1,6 +1,6 @@
 # Mappa Belli
 
-*A procedural map generator for Diplomacy variants.* ([Live tool](https://castux.github.io/mappa-belli/))
+*A procedural map generator for Diplomacy variants.* ([Live tool](https://snake-eyes.io/mappa-belli/))
 
 Mappa Belli generates **Diplomacy-style variant maps**. Each seed produces a fictional world — land provinces, sea zones, supply centres, seven powers with starting units — rendered as an illustrated parchment-style map, plus machine-readable variant data (adjacency, coasts, powers).
 
