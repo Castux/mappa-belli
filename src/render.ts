@@ -7,7 +7,7 @@ import type { Variant, Province, Cell } from "./types";
 import type { Polygon, Pt, Ring } from "./geom";
 import { pointInPolygon, unionRings } from "./geom";
 import { rngFor } from "./rng";
-import { esc, fmt, polygonsToPath } from "./svgutil";
+import { esc, fmt, polygonsToPath, setCornerRound } from "./svgutil";
 
 const PAGE_W = 1800;
 const PAGE_H = 1360;
@@ -849,5 +849,6 @@ function pick(o: Record<string, any>, ...keys: string[]): any {
 
 /** Render the map. "physical" = biomes, rivers, glyphs; "political" = power territories. */
 export function renderSvg(variant: Variant, style: "physical" | "political" = "physical"): string {
+  setCornerRound(variant.config.corner_round);
   return new SvgRenderer(variant, style).render();
 }

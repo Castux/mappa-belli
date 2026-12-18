@@ -31,6 +31,7 @@ export const PARAMS: Record<string, ParamSpec> = {
   num_rivers: { type: "int", min: 0, max: 80 },
   spacing: { type: "float", min: 14, max: 40 },
   compactness: { type: "float", min: 0, max: 3 },
+  corner_round: { type: "float", min: 0, max: 0.5 },
   shape_round: { type: "float", min: 0, max: 1 },
   shape_inflate: { type: "float", min: 0, max: 0.8 },
   falloff_power: { type: "float", min: 1.5, max: 8 },

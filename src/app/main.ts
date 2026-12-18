@@ -17,6 +17,7 @@ const GROUPS: Group[] = [
   { title: "World", open: true, items: [
     ["world_style", "World style", "style"],
     ["compactness", "Province roundness", "range", { step: 0.1, hint: "0 = ragged, higher = rounder provinces" }],
+    ["corner_round", "Corner rounding", "range", { step: 0.01, hint: "0 = sharp corners, 0.5 = fully smoothed outlines" }],
   ]},
   { title: "Board", open: true, items: [
     ["land_provinces", "Land provinces", "range", { step: 1 }],

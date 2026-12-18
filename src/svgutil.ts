@@ -9,7 +9,10 @@ export function fmt(value: number, nd = 1): string {
 }
 
 /** Fraction of each edge consumed by a rounded corner (0 = sharp, 0.5 = fully smoothed). */
-const CORNER = 0.16;
+let CORNER = 0.16;
+export function setCornerRound(v: number): void {
+  CORNER = Math.min(0.5, Math.max(0, v));
+}
 
 /** Closed ring to SVG path data, optionally with quadratic corner rounding. */
 export function ringToPath(coords: readonly Pt[], smooth = true, nd = 1): string {

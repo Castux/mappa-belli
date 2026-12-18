@@ -56,6 +56,7 @@ export interface MapConfig {
   min_province_area_ratio: number;
   max_province_area_ratio: number;
   compactness: number;
+  corner_round: number;
   // Rivers
   num_rivers: number;
   river_min_elevation: number;
@@ -110,6 +111,7 @@ export const DEFAULT_CONFIG: MapConfig = {
   min_province_area_ratio: 0.2,
   max_province_area_ratio: 2.8,
   compactness: 1,
+  corner_round: 0.16,
   num_rivers: 30,
   river_min_elevation: 0.42,
   river_spacing: 55,
