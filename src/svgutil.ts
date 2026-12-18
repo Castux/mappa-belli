@@ -8,6 +8,9 @@ export function fmt(value: number, nd = 1): string {
   return s === "-0" || s === "" ? "0" : s;
 }
 
+/** Fraction of each edge consumed by a rounded corner (0 = sharp, 0.5 = fully smoothed). */
+const CORNER = 0.16;
+
 /** Closed ring to SVG path data, optionally with quadratic corner rounding. */
 export function ringToPath(coords: readonly Pt[], smooth = true, nd = 1): string {
   let pts: Pt[] = coords as Pt[];
@@ -32,11 +35,14 @@ export function ringToPath(coords: readonly Pt[], smooth = true, nd = 1): string
     parts.push("Z");
     return parts.join(" ");
   }
-  const last = pts[n - 1];
-  parts.push(`M${fmt((last[0] + pts[0][0]) * 0.5, nd)},${fmt((last[1] + pts[0][1]) * 0.5, nd)}`);
-  for (let i = 0; i < n; i++) {
-    const p = pts[i], nx = pts[(i + 1) % n];
-    parts.push(`Q${fmt(p[0], nd)},${fmt(p[1], nd)} ${fmt((p[0] + nx[0]) * 0.5, nd)},${fmt((p[1] + nx[1]) * 0.5, nd)}`);
+  const f = (x: number, y: number) => `${fmt(x, nd)},${fmt(y, nd)}`;
+  const cut = (p: Pt, q: Pt): Pt => [p[0] + (q[0] - p[0]) * CORNER, p[1] + (q[1] - p[1]) * CORNER];
+  const start = cut(pts[0], pts[1]);
+  parts.push(`M${f(start[0], start[1])}`);
+  for (let i = 1; i <= n; i++) {
+    const p = pts[i % n], prev = pts[i - 1], nx = pts[(i + 1) % n];
+    const a = cut(p, prev), b = cut(p, nx);
+    parts.push(`L${f(a[0], a[1])} Q${f(p[0], p[1])} ${f(b[0], b[1])}`);
   }
   parts.push("Z");
   return parts.join(" ");
@@ -51,8 +57,10 @@ export function polylineToPath(points: readonly Pt[], smooth = true, nd = 1): st
     return parts.join(" ");
   }
   for (let i = 1; i < pts.length - 1; i++) {
-    const p = pts[i], q = pts[i + 1];
-    parts.push(`Q${fmt(p[0], nd)},${fmt(p[1], nd)} ${fmt((p[0] + q[0]) * 0.5, nd)},${fmt((p[1] + q[1]) * 0.5, nd)}`);
+    const p = pts[i], prev = pts[i - 1], nx = pts[i + 1];
+    const a = [p[0] + (prev[0] - p[0]) * CORNER, p[1] + (prev[1] - p[1]) * CORNER];
+    const b = [p[0] + (nx[0] - p[0]) * CORNER, p[1] + (nx[1] - p[1]) * CORNER];
+    parts.push(`L${fmt(a[0], nd)},${fmt(a[1], nd)} Q${fmt(p[0], nd)},${fmt(p[1], nd)} ${fmt(b[0], nd)},${fmt(b[1], nd)}`);
   }
   const l = pts[pts.length - 1];
   parts.push(`L${fmt(l[0], nd)},${fmt(l[1], nd)}`);
